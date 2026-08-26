@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.hypothesis/
+
+# local task DB / scratch notes (never commit)
+.beads/
+notes/
+
+# local-only working / process docs
+AGENTS.md
+DESIGN.md
+PLAN.md
+.specify/
+docs/research/
+docs/RELEASE_GATE.md
+
+# quillscore runtime cache / local config (belongs in user dirs, not repo)
+.quillscore/
+*.local.toml
+
+# fixture harness: actual outputs are regenerated each run (expected/ is committed)
+tests/fixtures/outputs/
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

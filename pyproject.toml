@@ -1,0 +1,99 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quillscore"
+dynamic = ["version"]
+description = "Grade the quality of developer content — deterministic language tools plus swappable-model AI passes, with human-first, actionable feedback."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Sampath Kumar", email = "sam1990kumar@gmail.com" }]
+keywords = ["documentation", "linter", "writing", "content-quality", "ai-slop", "readability", "devrel"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Documentation",
+  "Topic :: Text Processing :: Linguistic",
+]
+# Base install is deliberately light and pure-Python. Optional features live in
+# extras (see below); e.g. readability grading pulls textstat (→ numpy) only when
+# you ask for it. The base is what the deterministic core needs to run.
+dependencies = [
+  "typer>=0.12",
+  "rich>=13.7",
+  "pydantic>=2.7",
+  "markdown-it-py>=3.0",
+]
+
+[project.optional-dependencies]
+# Feature extras
+readability = ["textstat>=0.7.4"]           # Flesch-Kincaid readability grading
+url = ["trafilatura>=1.8.0"]                 # single-URL input (Apache-2.0 since v1.8)
+ai = ["litellm>=1.84", "httpx>=0.27", "platformdirs>=4.2"]  # swappable-model AI passes + cache
+adk = ["google-adk", "litellm>=1.84"]        # interactive ADK agent surface
+grammar = ["httpx>=0.27"]                    # grammar/style backends
+# Everything a user could want, in one install.
+all = ["quillscore[readability,url,ai,adk,grammar]"]
+# Development: full feature set + the toolchain.
+dev = [
+  "quillscore[all]",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "pytest>=8.3",
+  "syrupy>=4.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/msampathkumar/quillscore"
+Repository = "https://github.com/msampathkumar/quillscore"
+Issues = "https://github.com/msampathkumar/quillscore/issues"
+
+[project.scripts]
+quillscore = "quillscore.cli:main"
+
+[tool.hatch.version]
+path = "src/quillscore/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quillscore"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+# Docs contain illustrative (non-compiling) Python sketches in fenced blocks;
+# don't let the formatter/linter touch documentation or scratch notes.
+extend-exclude = ["docs", ".specify", "notes"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "W"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["textstat.*", "proselint.*", "markdown_it.*"]
+ignore_missing_imports = true
+
+# numpy (pulled in transitively) ships PEP-695 `type` stubs that a mypy targeting
+# python_version 3.11 rejects (numpy/__init__.pyi: "Type statement only supported
+# in 3.12+"). We don't type against numpy, so skip its stubs entirely.
+[[tool.mypy.overrides]]
+module = ["numpy", "numpy.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

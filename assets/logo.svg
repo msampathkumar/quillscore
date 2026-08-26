@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96" fill="none" role="img" aria-label="quillscore feather logo">
+  <title>quillscore</title>
+  <g stroke="#4f46e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 14 C 30 16, 18 30, 16 50 C 34 48, 48 34, 50 16 C 49 15, 47 14, 46 14 Z" fill="#eef2ff"/>
+    <path d="M45 17 L 14 52"/>
+    <path d="M40 22 L 27 22"/>
+    <path d="M36 30 L 22 31"/>
+    <path d="M31 38 L 19 41"/>
+  </g>
+  <circle cx="12" cy="54" r="3" fill="#4f46e5"/>
+</svg>
