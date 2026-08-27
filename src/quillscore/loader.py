@@ -1,10 +1,12 @@
 """Input loading: resolve a target into raw text + normalized source metadata.
 
-Supports a single local Markdown file, a directory (recursed for Markdown), and
-a glob pattern. Paths are normalized **relative to the input root** and emitted
-with POSIX separators, so a finding's `path` — and therefore the canonical
-report — is stable across machines and operating systems. URL input is a planned
-future feature. No network here.
+Supports a single local text file, a directory (recursed for text files), and a
+glob pattern. Only recognized text extensions (`.md`, `.markdown`, `.txt`) are
+graded when a directory or glob resolves to many files; an explicitly named
+single file is read regardless of extension. Paths are normalized **relative to
+the input root** and emitted with POSIX separators, so a finding's `path` — and
+therefore the canonical report — is stable across machines and operating
+systems. URL input is a planned future feature. No network here.
 """
 
 from __future__ import annotations
@@ -15,7 +17,9 @@ from pathlib import Path
 
 from quillscore.errors import InputError
 
-MARKDOWN_EXTS = {".md", ".markdown"}
+# Extensions graded when expanding a directory or glob. A single file named
+# explicitly is always read (the user asked for that exact file).
+TEXT_EXTS = {".md", ".markdown", ".txt"}
 
 
 @dataclass
@@ -42,18 +46,17 @@ def load(target: str) -> list[LoadedSource]:
         return [_read(path, path.parent)]
 
     if path.is_dir():
-        files = sorted(
-            p for p in path.rglob("*") if p.is_file() and p.suffix.lower() in MARKDOWN_EXTS
-        )
+        files = sorted(p for p in path.rglob("*") if p.is_file() and p.suffix.lower() in TEXT_EXTS)
         if not files:
-            raise InputError(f"no Markdown files found under directory: {target!r}")
+            exts = ", ".join(sorted(TEXT_EXTS))
+            raise InputError(f"no text files ({exts}) found under directory: {target!r}")
         return [_read(p, path) for p in files]
 
     base = _glob_base(target)
     matches = sorted(Path(m) for m in _glob.glob(target, recursive=True))
-    files = [m for m in matches if m.is_file()]
+    files = [m for m in matches if m.is_file() and m.suffix.lower() in TEXT_EXTS]
     if not files:
-        raise InputError(f"no input matched: {target!r}")
+        raise InputError(f"no text files ({', '.join(sorted(TEXT_EXTS))}) matched: {target!r}")
     return [_read(m, base) for m in files]
 
 

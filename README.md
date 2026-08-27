@@ -10,7 +10,9 @@
 
 ---
 
-`quillscore` is a public, open-source, offline-capable Python CLI that scores a Markdown file, a folder of Markdown, or (soon) a published URL for writing quality, "AI slop," structure, fitness-for-purpose, and factual legitimacy. It mixes **deterministic language tools** (readability/style/structure — fully offline, reproducible) with **swappable-model AI passes**, and returns **actionable, evidence-backed feedback** — never a bare score, never a silent edit.
+`quillscore` is an open-source Python CLI that grades developer content before you publish it. It scores a Markdown or text file, a folder, or (soon) a published URL. It checks writing quality, "AI slop," structure, fitness-for-purpose, and factual legitimacy.
+
+Deterministic language tools do the offline, reproducible work. Swappable-model AI passes add deeper judgment. You get **actionable, evidence-backed feedback**. It never emits a bare score, and it never edits your text silently.
 
 > **Status: early development (Phase 1).** The deterministic core is working and usable today. AI passes, proselint, Vale, URL input, and the interactive chat are on the roadmap. Not yet published to PyPI.
 
@@ -49,7 +51,7 @@ it reports a visible "skipped, install `quillscore[readability]`" note.
 
 ```bash
 # one-off run without a global install
-uvx --from ".[all]" quillscore check README.md
+uvx --from ".[all]" quillscore README.md
 
 # development environment (editable install + linters/tests)
 uv venv && source .venv/bin/activate
@@ -65,7 +67,7 @@ _Coming with the 0.1.0 release:_ `uvx "quillscore[all]"` / `pipx install "quills
 Grade a Markdown file:
 
 ```console
-$ quillscore check post.md
+$ quillscore post.md
 
 # quillscore report — post.md
 
@@ -90,18 +92,21 @@ $ quillscore check post.md
   … (more findings)
 ```
 
-Notice the feedback style: each finding is located the way a writer thinks (**Section 'Overview', paragraph 1**), quotes the **before**, and gives a concrete **after** — not a line/column number.
+Notice the feedback style. Each finding is located the way a writer thinks (**Section 'Overview', paragraph 1**), quotes the **before**, and gives a concrete **after**. It does not hand you a line/column number.
 
 More ways to run it:
 
 ```bash
-quillscore check "docs/**/*.md"                 # grade a whole folder / glob
-quillscore check post.md --format scorecard     # compact terminal table
-quillscore check post.md --format json -o r.json # machine-readable (stable/diffable)
-quillscore check post.md --fail-on warning      # exit non-zero on warnings (CI gate)
-quillscore check post.md --show-lines           # add line/col for editors
-quillscore check post.md --only slop_rules      # run specific checks
+quillscore "docs/**/*.md"                 # grade a whole folder / glob
+quillscore post.md --format scorecard     # compact terminal table
+quillscore post.md --format json -o r.json # machine-readable (stable/diffable)
+quillscore post.md --fail-on warning      # exit non-zero on warnings (CI gate)
+quillscore post.md --show-lines           # add line/col for editors
+quillscore post.md --only slop_rules      # run specific checks
 ```
+
+`quillscore` accepts `.md`, `.markdown`, and `.txt` files. A directory or glob
+grades every matching file; an explicitly named file is read as-is.
 
 **Exit codes:** `0` clean · `1` gating findings present (see `--fail-on`) · `2` bad input.
 
@@ -115,7 +120,14 @@ quillscore check post.md --only slop_rules      # run specific checks
 | `slop_rules` | overused AI-associated vocabulary, weak/filler openers, "not X but Y", heavy em-dash use, decorative-emoji clusters |
 | `readability` | hard / very-hard sentences (Flesch-Kincaid), with the sentence quoted — needs `quillscore[readability]` |
 
-**On the roadmap:** proselint (grammar/usage), Vale (optional style packs), single-URL input, and the AI passes — AI-slop residual judgment, content architecture (incl. images/video), intent classification + an **advisory** go/no-go, and a **separate fact-check** that cites a fetched source or abstains. The model will be swappable via one config value (LiteLLM model string — e.g. Gemini, Claude, GPT, or a local Ollama model). Credentials come from your environment, never config.
+**On the roadmap:** proselint (grammar/usage), Vale (optional style packs), single-URL input, and the AI passes. The AI passes cover:
+
+- AI-slop residual judgment
+- content architecture (including images and video)
+- intent classification with an **advisory** go/no-go
+- a **separate fact-check** that cites a fetched source or abstains
+
+The model is swappable via one config value (a LiteLLM model string, such as Gemini, Claude, GPT, or a local Ollama model). Credentials come from your environment, never config.
 
 ## Configuration
 
@@ -132,11 +144,11 @@ severity = "error"           # findings at/above this fail the run
 
 ## Principles (non-negotiable)
 
-Advisory, not authority (no bare GO/NO-GO) · never silently edits your writing · fact-check cites a source or abstains · deterministic core is offline + zero-telemetry · Apache-2.0, no copyleft in the base install · no secrets, no phone-home · complements agent-docs scorers like [afdocs](https://afdocs.dev), it doesn't reimplement them.
+Advisory, not authority (no bare GO/NO-GO) · never silently edits your writing · fact-check cites a source or abstains · deterministic core is offline and zero-telemetry · Apache-2.0, no copyleft in the base install · no secrets, no phone-home · complements agent-docs scorers like [afdocs](https://afdocs.dev) rather than reimplementing them.
 
 ## Contributing
 
-Contributions are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)** for the dev
+Contributions are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the dev
 loop and **[SECURITY.md](SECURITY.md)** to report a vulnerability. By participating
 you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 

@@ -20,12 +20,12 @@ def test_schema_version_is_nonempty_str() -> None:
     assert SCHEMA_VERSION
 
 
-def test_cli_version_command() -> None:
-    result = runner.invoke(app, ["version"])
+def test_cli_version_flag() -> None:
+    result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
     assert __version__ in result.stdout
 
 
 def test_cli_check_missing_input_exits_2() -> None:
-    result = runner.invoke(app, ["check", "no/such/post-xyzzy.md"])
+    result = runner.invoke(app, ["no/such/post-xyzzy.md"])
     assert result.exit_code == 2

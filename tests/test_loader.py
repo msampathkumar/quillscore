@@ -23,9 +23,16 @@ def test_load_directory_is_recursive_sorted_and_posix(tmp_path) -> None:  # type
     sub = tmp_path / "sub"
     sub.mkdir()
     (sub / "c.md").write_text("c", encoding="utf-8")
-    (tmp_path / "ignore.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "ignore.rst").write_text("x", encoding="utf-8")  # unsupported ext
     out = load(str(tmp_path))
-    assert [s.source for s in out] == ["a.md", "b.markdown", "sub/c.md"]
+    assert [s.source for s in out] == ["a.md", "b.markdown", "notes.txt", "sub/c.md"]
+
+
+def test_load_directory_includes_txt(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    (tmp_path / "readme.txt").write_text("hello world\n", encoding="utf-8")
+    out = load(str(tmp_path))
+    assert [s.source for s in out] == ["readme.txt"]
 
 
 def test_load_glob(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]

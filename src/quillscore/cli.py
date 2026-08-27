@@ -1,8 +1,8 @@
 """quillscore command-line entry point.
 
-`check` runs the deterministic pipeline over a file / directory / glob and writes
-a human-first report. Exit codes: 0 = clean (no gating findings), 1 = gating
-findings present, 2 = usage / input error.
+`quillscore <target>` runs the deterministic pipeline over a file, directory, or
+glob and writes a human-first report. Exit codes: 0 = clean (no gating findings),
+1 = gating findings present, 2 = usage / input error.
 """
 
 from __future__ import annotations
@@ -22,12 +22,6 @@ from quillscore.models import Report, Severity
 from quillscore.render import render_json, render_markdown, render_scorecard
 from quillscore.render.scorecard import worst_gate_severity
 
-app = typer.Typer(
-    add_completion=False,
-    no_args_is_help=True,
-    help="Grade the quality of developer content (deterministic + AI passes).",
-)
-
 
 class OutputFormat(StrEnum):
     markdown = "markdown"
@@ -41,15 +35,25 @@ class GateLevel(StrEnum):
     info = "info"
 
 
-@app.command()
-def version() -> None:
-    """Print the quillscore version."""
-    typer.echo(__version__)
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
+# Single-command app: with exactly one `@app.command()` and no other commands,
+# Typer invokes it without requiring the command name, so the CLI is
+# `quillscore <target>` (no `check` subcommand).
+app = typer.Typer(
+    add_completion=False,
+    no_args_is_help=True,
+    help="Grade the quality of developer content (deterministic + AI passes).",
+)
 
 
 @app.command()
 def check(
-    target: Annotated[str, typer.Argument(help="Markdown file, directory, or glob.")],
+    target: Annotated[str, typer.Argument(help="Text file (.md/.txt), directory, or glob.")],
     fmt: Annotated[
         OutputFormat, typer.Option("--format", "-f", help="Output format.")
     ] = OutputFormat.markdown,
@@ -69,8 +73,17 @@ def check(
     offline: Annotated[
         bool, typer.Option("--offline", help="Skip network/AI checks (deterministic core only).")
     ] = False,
+    _version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            help="Print the quillscore version and exit.",
+            callback=_version_callback,
+            is_eager=True,
+        ),
+    ] = False,
 ) -> None:
-    """Grade a Markdown file, directory, or glob and report actionable findings."""
+    """Grade a text file, directory, or glob and report actionable findings."""
     config = load_config(Path(target) if Path(target).exists() else None)
 
     try:
