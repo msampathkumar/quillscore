@@ -27,7 +27,7 @@ Build a tool that grades the quality of developer-facing content — a Markdown/
 ## 3. Status
 
 - **Working today:** the deterministic core — `quillscore <file|dir|glob>`, offline, reproducible (structure, slop, readability checks; Markdown/text input; markdown/scorecard/json reports).
-- **Roadmap:** grammar/usage (proselint), optional style packs (Vale), single-URL input, and the AI passes (residual AI-slop judgment, content architecture, an advisory go/no-go, and a cited fact-check). See DESIGN.md §11.
+- **Roadmap:** grammar/usage (proselint), optional style packs (Vale), single-URL input, and the AI passes (residual AI-slop judgment, content architecture, an advisory go/no-go, and a cited fact-check). Architecture + the ordered Phase-2 build plan: DESIGN.md §10–§12.
 
 ## 4. Guidelines that drive development
 

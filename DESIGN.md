@@ -131,6 +131,60 @@ src/quillscore/ai/
 
 Reproducibility for AI checks follows §6: temperature 0, pinned model, versioned prompt, and a cache keyed on `(content_hash + prompt_version + model_id + schema_hash)`; `RunMeta` records the model id, prompt versions, and the checks that ran.
 
-## 11. Remaining technical work
+## 11. Phase 2 build plan (AI layer)
 
-Proselint bootstrap spike → wire `proselint_check` · Vale detect/fetch (`quillscore setup`) · single-URL input (trafilatura) · AI layer per §10: `ModelClient` Protocol + backends (LiteLLM, ADK) + `AICheck` base + cache + prompts + slop-residual (+ `--apply-fixes`) + content architecture + classify + Recommendation builder + import-guard test · ADK chat surface · cited fact-check + multimodal + score history + skill/extension distribution · formal discrimination-margin metric + hard-negative corpus · release gate → PyPI 0.1.0.
+The concrete, ordered plan for building §10. Each step is independently useful, ships with real tests, and holds the Phase-1 gate (`ruff` + `mypy` strict + `pytest`, offline goldens still byte-stable). Recommended model of work: **write each interface in the same change as its first real consumer** — never merge a naked Protocol/ABC.
+
+### 11.1 Contracts (the detail behind §10)
+
+**`ModelClient` (Protocol, on `CheckContext`).** One schema-constrained, temperature-0, version-pinned call:
+
+```python
+class ModelClient(Protocol):
+    model_id: str
+    def run_check(
+        self, *, prompt_id: str, variables: dict[str, str],
+        schema: type[BaseModelT], samples: int = 1,
+    ) -> BaseModelT | list[BaseModelT]: ...
+```
+
+- **Implementations** (concrete, behind extras, selected by config string via the `backends/` dict-factory): `LiteLLMClient` (`[ai]`, wraps `litellm.completion(..., temperature=0, response_format={"type":"json_schema", ...})`); `ADKModelClient` (`[adk]`, wraps an ADK model connector). The core references only the Protocol.
+- **Backends by config string** (LiteLLM format): `openai/<model>`, `gemini/<model>`, `anthropic/<model>`, `ollama_chat/<model>` (offline), plus provider-hosted variants. Empty string or `--offline` → deterministic-only, `ctx.model_client is None`.
+- **Auth** comes only from the ambient environment (provider keys / ADC / `GOOGLE_APPLICATION_CREDENTIALS`) — **never** from config or CLI args.
+- **`samples > 1`** runs self-consistency; disagreement maps to a `confidence` bucket on the `Finding`. Confidence is sampling disagreement, **not** the model's self-reported percentage.
+
+**`cache.py`.** Content-keyed cache under `platformdirs.user_cache_dir` (never cwd/project tree — a sensitive draft must not land beside the repo). Key = `sha256(content_hash + prompt_version + model_id + schema_hash + variables)`. The **schema hash** is in the key so a schema change never returns a stale, wrong-shaped hit. Any prompt/response audit log is opt-in, cache-dir-scoped, redacted, and never logs secrets.
+
+**`AICheck` (base, Template Method).** Fixed flow: `select_spans(post)` → cache lookup → `ctx.model_client.run_check(...)` → **re-anchor** every verbatim quote via `str.find` on `post.raw`, dropping any critique that will not locate → attach `confidence`/`SpanFix`. Subclasses supply `prompt_id`, response `schema`, span selection, and finding mapping. AI checks **annotate, never gate** unless `--fail-on` is set, and are skipped cleanly whenever `ctx.model_client is None`.
+
+**Trust discipline.** Structured output only. Quotes must re-anchor on `post.raw` or be dropped. Fact-check verdicts are `supported | contradicted | unverifiable`; `supported`/`contradicted` must carry a fetched, verified `source_url`, otherwise the check abstains (`unverifiable`) — never asserted from model memory.
+
+### 11.2 New config keys (add to §6 precedence)
+
+```toml
+[quillscore]
+model = "openai/gpt-4o"   # any LiteLLM string; "" or --offline → deterministic-only
+offline = false
+```
+
+`--offline` (flag) and `model = ""` both force the deterministic-only path; credentials are never read from config.
+
+### 11.3 Ordered steps
+
+1. **P2-1 — model plumbing.** `ai/base.py` (`ModelClient` Protocol + `AICheck` base) + `ai/backends/` (`LiteLLMClient`, config-string dict-factory) + `ai/cache.py` + `ai/prompts/` versioning. Wire `model_client` onto `CheckContext` at the CLI edge behind `[ai]`. **Ship with the import-guard test** (core import graph excludes `litellm`/`google-adk`). Tests mock `ModelClient` with recorded responses.
+2. **P2-2 — first AI check: `slop_residual`.** Subclass `AICheck`; evidence-quoted findings with `SpanFix`. Add `--apply-fixes` (explicit, per-fix confirm, refuses on `anchor_hash` mismatch — never silent). This is the first real consumer that justifies the P2-1 interfaces.
+3. **P2-3 — content `architecture` check + intent `classify`** feeding the advisory `Recommendation` builder (verdict is advisory, links findings, never bare).
+4. **P2-4 — single-URL input** (`trafilatura`, `[url]`): URL → Markdown + media refs in the loader; still one page, no crawl.
+5. **P2-5 — cited `factcheck` check** (`supported|contradicted|unverifiable`, source-or-abstain).
+6. **P2-6 — ADK chat surface** (`AgentBackend`, `[adk]`): linters exposed as ADK function-tools; network + secrets surface, off the gate path. Interface defined only here, with its consumer.
+
+### 11.4 Acceptance criteria (per step)
+
+- Import-guard test proves the offline core never imports an AI/network SDK; the zero-egress deterministic tests stay green.
+- AI checks are fully exercised against a **mocked** `ModelClient` (no live calls in the suite); quote re-anchoring drops unlocatable critiques; `--apply-fixes` refuses on hash mismatch; fact-check abstains with no source.
+- Deterministic goldens remain byte-identical (AI additions never perturb the deterministic layer).
+- `RunMeta` records model id + prompt versions + checks run/skipped for every AI-enabled run.
+
+## 12. Remaining technical work
+
+Proselint bootstrap spike → wire `proselint_check` · Vale detect/fetch (`quillscore setup`) · AI layer per §10–§11 (P2-1…P2-6) · multimodal + score history + skill/extension distribution · formal discrimination-margin metric + hard-negative corpus · release gate → PyPI 0.1.0.
