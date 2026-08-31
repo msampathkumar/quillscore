@@ -98,6 +98,39 @@ Python ≥3.11 (stdlib `tomllib`, `StrEnum`) · **hatchling** (src layout, data 
 
 - **Readability vs. Markdown tables:** the readability check treats table rows as prose sentences, so wide tables can raise false "hard sentence" findings. Fix on the roadmap: skip table content in the readability pass.
 
-## 10. Remaining technical work
+## 10. AI layer architecture (plugin design — blueprint)
 
-Proselint bootstrap spike → wire `proselint_check` · Vale detect/fetch (`quillscore setup`) · single-URL input (trafilatura) · AI layer: `ModelClient` (LiteLLM) + cache + prompts + slop-residual (+ `--apply-fixes`) + content architecture + classify + Recommendation builder + ADK chat · cited fact-check + multimodal + score history + skill/extension distribution · formal discrimination-margin metric + hard-negative corpus · release gate → PyPI 0.1.0.
+> Roadmap, not built yet. This is the contract the AI layer will follow. Interfaces are written **together with their first real consumer** (Phase 2), not merged ahead of it.
+
+Design goals: keep the offline core free of AI/network dependencies, make model and agent backends swappable as plugins, and let the AI checks share one flow.
+
+- **Dependency inversion (the hard rule).** The pure-Python core defines the seams; concrete backends (LiteLLM, ADK) live behind the `[ai]` / `[adk]` extras and are **never imported by the core**. The core depends on an interface, not on any SDK. An **import-guard test** asserts `litellm` and `google-adk` are absent from the core's import graph — the same discipline as the zero-egress test (§6).
+- **`ModelClient` (Protocol, carried on `CheckContext`).** A structural interface for a schema-constrained, temperature-0 generate call, matching the house style (`Check` is a Protocol, not an ABC). The client is wired onto `CheckContext` at the CLI edge — the extension point `CheckContext` already reserves — so an `AICheck` pulls the client off `ctx` and never knows which backend it is. No second registry.
+- **Backends (concrete, behind extras, selected by config string).** `LiteLLMClient` (`[ai]`) is the default. `ADKModelClient` (`[adk]`) is an alternative implementation built on Google's ADK. A small internal `dict[str, factory]` maps a config string → backend factory; the CLI constructs only the one backend the user selected. **No entry-point / auto-discovery** — that would make the active backend depend on the ambient install, breaking reproducibility and widening the supply-chain surface.
+- **`AICheck` (base class, Template Method).** The one place a base class is warranted: it owns the shared AI-check flow — span-select → cache lookup → schema-constrained model call → re-anchor quotes on `post.raw` → attach confidence — and concrete checks (`slop_residual`, `architecture`, `factcheck`) fill the hooks. AI checks **annotate, never gate** (unless the user opts in with `--fail-on`) and stay off the offline path.
+- **Chat / agent surface (deferred).** An `AgentBackend` interface for interactive/agentic use (ADK) is intentionally **not** defined yet — it is last on the roadmap and has no consumer. When it lands it stays firmly behind `[adk]`, is a network + secrets surface, and never touches the gate path.
+
+**Folder layout** (interfaces separate from implementations; package-per-concept):
+
+```
+src/quillscore/ai/
+  __init__.py
+  base.py              # ModelClient (Protocol), AICheck (Template-Method base)
+  backends/
+    __init__.py        # config-string → factory (internal dict)
+    litellm_backend.py # LiteLLMClient          [ai]
+    adk_backend.py     # ADKModelClient         [adk]
+  checks/
+    __init__.py
+    slop_residual.py
+    architecture.py
+    factcheck.py
+  prompts/             # versioned prompt templates
+  cache.py             # content-keyed reproducibility cache
+```
+
+Reproducibility for AI checks follows §6: temperature 0, pinned model, versioned prompt, and a cache keyed on `(content_hash + prompt_version + model_id + schema_hash)`; `RunMeta` records the model id, prompt versions, and the checks that ran.
+
+## 11. Remaining technical work
+
+Proselint bootstrap spike → wire `proselint_check` · Vale detect/fetch (`quillscore setup`) · single-URL input (trafilatura) · AI layer per §10: `ModelClient` Protocol + backends (LiteLLM, ADK) + `AICheck` base + cache + prompts + slop-residual (+ `--apply-fixes`) + content architecture + classify + Recommendation builder + import-guard test · ADK chat surface · cited fact-check + multimodal + score history + skill/extension distribution · formal discrimination-margin metric + hard-negative corpus · release gate → PyPI 0.1.0.

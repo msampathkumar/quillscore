@@ -27,7 +27,7 @@ Build a tool that grades the quality of developer-facing content — a Markdown/
 ## 3. Status
 
 - **Working today:** the deterministic core — `quillscore <file|dir|glob>`, offline, reproducible (structure, slop, readability checks; Markdown/text input; markdown/scorecard/json reports).
-- **Roadmap:** grammar/usage (proselint), optional style packs (Vale), single-URL input, and the AI passes (residual AI-slop judgment, content architecture, an advisory go/no-go, and a cited fact-check). See DESIGN.md §10.
+- **Roadmap:** grammar/usage (proselint), optional style packs (Vale), single-URL input, and the AI passes (residual AI-slop judgment, content architecture, an advisory go/no-go, and a cited fact-check). See DESIGN.md §11.
 
 ## 4. Guidelines that drive development
 
@@ -53,6 +53,8 @@ These are the **hard design lines** — the reasons the tool behaves the way it 
 **Definition of done (per change):** real tests added/updated; `ruff` + `mypy` (strict) + `pytest` all green; no hard design line crossed; the reproducibility golden still passes.
 
 **Repo hygiene:** the base install stays pure-Python and permissive; new heavy/network deps go behind an extra, never the base. Never add telemetry. Never commit secrets, caches, or virtualenvs.
+
+**Extensibility (plugin design).** Model/agent backends are plugins behind an abstraction: the core depends on interfaces (a `ModelClient` Protocol carried on `CheckContext`), never on an AI/network SDK. Concrete backends (LiteLLM, ADK) live behind extras and are selected by a config string — no auto-discovery. A base class is introduced only where it carries real shared behavior (e.g. `AICheck`); prefer Protocols otherwise. An import-guard test keeps AI SDKs out of the core. Full blueprint: **[DESIGN.md](DESIGN.md) §10**.
 
 **Contributing:** see **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup and the PR flow, and **[SECURITY.md](SECURITY.md)** to report a vulnerability. Participation is under the [Code of Conduct](CODE_OF_CONDUCT.md).
 
