@@ -142,9 +142,14 @@ The concrete, ordered plan for building §10. Each step is independently useful,
 ```python
 class ModelClient(Protocol):
     model_id: str
+
     def run_check(
-        self, *, prompt_id: str, variables: dict[str, str],
-        schema: type[BaseModelT], samples: int = 1,
+        self,
+        *,
+        prompt_id: str,
+        variables: dict[str, str],
+        schema: type[BaseModelT],
+        samples: int = 1,
     ) -> BaseModelT | list[BaseModelT]: ...
 ```
 
