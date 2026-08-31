@@ -14,7 +14,7 @@
 
 It gives you **feedback, not a verdict**: every finding quotes the exact text and suggests a concrete fix. It never edits your writing, and it never phones home.
 
-> **Status: early development (Phase 1).** The offline checks below work today. AI-powered passes, grammar/style packs, and URL input are on the roadmap. Not yet on PyPI — install from GitHub (below).
+> **Status: early development.** The offline checks below work today. AI-powered passes, grammar/style packs, and URL input are on the roadmap. Not yet on PyPI — install from GitHub (below).
 
 ## Install
 

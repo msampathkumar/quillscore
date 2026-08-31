@@ -48,7 +48,7 @@ Pydantic v2. `SCHEMA_VERSION` (in `__init__.py`) stamps the serialized envelope.
 | `engine.py` | ✅ | `analyze()` — the one pipeline |
 | `config.py` | ✅ | `quillscore.toml` / `[tool.quillscore]` loader |
 | `render/{markdown,scorecard,json_out}.py` | ✅ | human-first md, plain scorecard, canonical json |
-| `cli.py` | ✅ | typer app: bare `quillscore <target>` + `--version` |
+| `cli.py` | ✅ | typer app: bare `quillscore <target>` + `--version`; flags `--format/-f`, `--report/-o`, `--only`, `--fail-on`, `--show-lines`, `--offline` |
 | `checks/deterministic/{readability,structure,slop_rules}.py` | ✅ | the working checks |
 | `checks/_util.py` | ✅ | human-locator + sentence-split helpers |
 | `checks/__init__.py` | ✅ | `default_registry()` |
@@ -88,7 +88,7 @@ Python ≥3.11 (stdlib `tomllib`, `StrEnum`) · **hatchling** (src layout, data 
 
 ## 8. Testing
 
-- **Gate:** `ruff format --check`, `ruff check`, `mypy` (strict), `pytest`. Currently 90 tests green.
+- **Gate:** `ruff format --check`, `ruff check`, `mypy` (strict), `pytest` — full suite green across 3 OS × py3.11–3.13.
 - **Unit:** models/canonical/offsets (multibyte), loader (incl. abs-path stability, `.txt` support), parser (exclusions incl. frontmatter), registry isolation, rollup grades, each check (flags known issues, ignores clean text, human locators).
 - **CLI:** end-to-end via `CliRunner` (exit codes, JSON validity, `--report`, `--show-lines`, `--version`, missing input).
 - **Fixtures harness** (`tests/fixtures/`): `inputs/` (committed) → rendered report vs `expected/` golden (committed); actual to `outputs/` (git-ignored). `QUILLSCORE_UPDATE_FIXTURES=1` refreshes goldens. Semantic assertions: clean=0 findings, slop flagged, structure flagged, **ESL not flagged as slop**, reproducibility.
