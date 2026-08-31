@@ -20,13 +20,19 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install (editable, dev extra)
-        run: uv pip install --system -e ".[dev]"
+      - name: Create virtualenv
+        run: uv venv
+      # Install only the surface the suite exercises today: the pure-Python core
+      # plus the readability extra, plus the dev toolchain. The AI/URL/ADK extras
+      # (litellm, google-adk, trafilatura) have no tests yet and pull heavy,
+      # platform-fragile deps — they get CI coverage when the AI layer lands.
+      - name: Install (core + readability + toolchain)
+        run: uv pip install -e ".[readability]" "ruff>=0.6" "mypy>=1.11" "pytest>=8.3" "syrupy>=4.6"
       - name: Ruff format check
-        run: ruff format --check .
+        run: uv run ruff format --check .
       - name: Ruff lint
-        run: ruff check .
+        run: uv run ruff check .
       - name: Mypy
-        run: mypy
+        run: uv run mypy
       - name: Pytest
-        run: pytest
+        run: uv run pytest
