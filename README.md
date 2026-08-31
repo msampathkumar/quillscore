@@ -5,66 +5,77 @@
 <p align="center"><strong>Grade the quality of developer content — before it ships.</strong></p>
 
 <p align="center">
-  <em>deterministic language tools + swappable-model AI · offline-first · human-first, actionable feedback</em>
+  <em>offline-first · human-first · actionable, before→after feedback</em>
 </p>
 
 ---
 
-`quillscore` is an open-source Python CLI that grades developer content before you publish it. It scores a Markdown or text file, a folder, or (soon) a published URL. It checks writing quality, "AI slop," structure, fitness-for-purpose, and factual legitimacy.
+`quillscore` is an open-source command-line tool that grades your developer content before you publish it. Point it at a Markdown or text file, a folder, or (soon) a URL. It tells you, in plain terms, where the writing is hard to read, where it reads like "AI slop," and where the structure is broken.
 
-Deterministic language tools do the offline, reproducible work. Swappable-model AI passes add deeper judgment. You get **actionable, evidence-backed feedback**. It never emits a bare score, and it never edits your text silently.
+It gives you **feedback, not a verdict**: every finding quotes the exact text and suggests a concrete fix. It never edits your writing, and it never phones home.
 
-> **Status: early development (Phase 1).** The deterministic core is working and usable today. AI passes, proselint, Vale, URL input, and the interactive chat are on the roadmap. Not yet published to PyPI.
-
-## Why
-
-Developer docs and blogs now have two readers: the developer, and the agent they send ahead. Low-signal or wrong content ships silently and costs adoption. `quillscore` makes pre-publish quality a repeatable, shareable check.
+> **Status: early development (Phase 1).** The offline checks below work today. AI-powered passes, grammar/style packs, and URL input are on the roadmap. Not yet on PyPI — install from GitHub (below).
 
 ## Install
 
-Requires **Python ≥ 3.11**. Until the PyPI release, install from source.
+Requires **Python ≥ 3.11**. The easiest way is an isolated global command with [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/) — one line, nothing to clone:
 
 ```bash
-git clone https://github.com/msampathkumar/quillscore
-cd quillscore
+# with uv (recommended)
+uv tool install "quillscore[all] @ git+https://github.com/msampathkumar/quillscore"
 
-# Recommended: install as an isolated global command, with all features
-uv tool install ".[all]"          # or:  pipx install ".[all]"
+# or with pipx
+pipx install "quillscore[all] @ git+https://github.com/msampathkumar/quillscore"
+```
 
+Then check it works:
+
+```bash
+quillscore --version
 quillscore --help
 ```
 
-The **base install is deliberately light** (pure-Python). Optional features live
-in extras, so you only download what you use:
+### Update
+
+```bash
+uv tool upgrade quillscore      # uv
+pipx upgrade quillscore         # pipx
+```
+
+### Uninstall
+
+```bash
+uv tool uninstall quillscore    # uv
+pipx uninstall quillscore       # pipx
+```
+
+<details>
+<summary>Lighter installs (only what you use)</summary>
+
+The base install is deliberately light and pure-Python. Features you don't need stay out of your environment:
 
 | Install | Adds |
 |---|---|
-| `quillscore` | structure, links, slop rules (pure-Python core) |
-| `quillscore[readability]` | Flesch-Kincaid readability grading (`textstat`) |
+| `quillscore` | structure, links, and slop checks (pure-Python core) |
+| `quillscore[readability]` | readability grading (`textstat`) |
 | `quillscore[all]` | every feature (recommended) |
 
-If you install the bare base, the readability check doesn't silently disappear —
-it reports a visible "skipped, install `quillscore[readability]`" note.
+Swap `[all]` for `[readability]` (or drop the extras entirely) in the install command above. If you skip the readability extra, that check doesn't vanish silently — it prints a visible "skipped, install `quillscore[readability]`" note.
 
-<details>
-<summary>Alternative: run without installing / set up for development</summary>
-
-```bash
-# one-off run without a global install
-uvx --from ".[all]" quillscore README.md
-
-# development environment (editable install + linters/tests)
-uv venv && source .venv/bin/activate
-uv pip install -e ".[dev]"
-ruff check . && mypy && pytest -q
-```
 </details>
 
-_Coming with the 0.1.0 release:_ `uvx "quillscore[all]"` / `pipx install "quillscore[all]"`.
+<details>
+<summary>Run once without installing</summary>
 
-## Quick demo
+```bash
+uvx --from "quillscore[all] @ git+https://github.com/msampathkumar/quillscore" quillscore README.md
+```
 
-Grade a Markdown file:
+</details>
+
+## Quick start
+
+Grade a file:
 
 ```console
 $ quillscore post.md
@@ -72,8 +83,6 @@ $ quillscore post.md
 # quillscore report — post.md
 
 **10 findings** — 0 error, 1 warning, 9 info.
-
-**Recommendation:** n/a (deterministic-only run)
 
 ## Scorecard
 - **slop** — grade B (0E / 1W / 9I)
@@ -85,53 +94,41 @@ $ quillscore post.md
   - why: Filler / weak opener: "Certainly,".
   - before: "Certainly,"
   - after: Open with the concrete point instead.
-- **info** · Section 'Overview', paragraph 1
-  - why: Overused, AI-associated word: "delve".
-  - before: "delve"
-  - after: Replace "delve" with a plainer word, or cut it.
   … (more findings)
 ```
 
-Notice the feedback style. Each finding is located the way a writer thinks (**Section 'Overview', paragraph 1**), quotes the **before**, and gives a concrete **after**. It does not hand you a line/column number.
+Each finding is located the way a **writer** thinks — *"Section 'Overview', paragraph 1"* — quotes the **before**, and gives a concrete **after**. No line/column hunting.
 
 More ways to run it:
 
 ```bash
-quillscore "docs/**/*.md"                 # grade a whole folder / glob
-quillscore post.md --format scorecard     # compact terminal table
-quillscore post.md --format json -o r.json # machine-readable (stable/diffable)
-quillscore post.md --fail-on warning      # exit non-zero on warnings (CI gate)
-quillscore post.md --show-lines           # add line/col for editors
-quillscore post.md --only slop_rules      # run specific checks
+quillscore "docs/**/*.md"                  # grade a whole folder / glob
+quillscore post.md --format scorecard      # compact terminal table
+quillscore post.md --format json -o r.json # machine-readable (stable / diffable)
+quillscore post.md --fail-on warning       # exit non-zero on warnings (CI gate)
+quillscore post.md --show-lines            # add line/col for editors
+quillscore post.md --only slop_rules       # run specific checks
 ```
 
-`quillscore` accepts `.md`, `.markdown`, and `.txt` files. A directory or glob
-grades every matching file; an explicitly named file is read as-is.
+`quillscore` reads `.md`, `.markdown`, and `.txt`. A folder or glob grades every matching file; a file you name explicitly is read as-is.
 
 **Exit codes:** `0` clean · `1` gating findings present (see `--fail-on`) · `2` bad input.
 
 ## What it checks
 
-**Working today (deterministic, offline, zero telemetry):**
+Working today — fully **offline**, with **zero telemetry**:
 
 | Check | Flags |
 |---|---|
-| `structure` | unclosed code fences, heading-level jumps, missing image alt text, relative/scheme-less links |
-| `slop_rules` | overused AI-associated vocabulary, weak/filler openers, "not X but Y", heavy em-dash use, decorative-emoji clusters |
-| `readability` | hard / very-hard sentences (Flesch-Kincaid), with the sentence quoted — needs `quillscore[readability]` |
+| **structure** | unclosed code fences, heading-level jumps, missing image alt text, relative/scheme-less links |
+| **slop** | overused AI-associated words, weak/filler openers, "not X but Y", heavy em-dash use, decorative-emoji clusters |
+| **readability** | hard / very-hard sentences, with the sentence quoted (needs the `readability` extra) |
 
-**On the roadmap:** proselint (grammar/usage), Vale (optional style packs), single-URL input, and the AI passes. The AI passes cover:
-
-- AI-slop residual judgment
-- content architecture (including images and video)
-- intent classification with an **advisory** go/no-go
-- a **separate fact-check** that cites a fetched source or abstains
-
-The model is swappable via one config value (a LiteLLM model string, such as Gemini, Claude, GPT, or a local Ollama model). Credentials come from your environment, never config.
+**On the roadmap:** grammar/usage (proselint), optional style packs (Vale), and URL input. AI-powered passes will add residual AI-slop judgment, content architecture review, an *advisory* go/no-go, and a fact-check that cites a source or abstains. The AI model will be swappable via one config value. Credentials always come from your environment, never a config file.
 
 ## Configuration
 
-Optional `quillscore.toml` (or a `[tool.quillscore]` table in `pyproject.toml`):
+All optional. Drop a `quillscore.toml` in your project (or a `[tool.quillscore]` table in `pyproject.toml`):
 
 ```toml
 [quillscore]
@@ -142,19 +139,17 @@ audience = "developer"
 severity = "error"           # findings at/above this fail the run
 ```
 
-## Principles (non-negotiable)
+## Principles
 
-Advisory, not authority (no bare GO/NO-GO) · never silently edits your writing · fact-check cites a source or abstains · deterministic core is offline and zero-telemetry · Apache-2.0, no copyleft in the base install · no secrets, no phone-home · complements agent-docs scorers like [afdocs](https://afdocs.dev) rather than reimplementing them.
+Advisory, not authority (no bare pass/fail) · never silently edits your writing · offline core with zero telemetry · Apache-2.0, no copyleft in the base install · no secrets, no phone-home. It **complements** page-level agent-doc scorers like [afdocs](https://afdocs.dev) rather than reimplementing them.
+
+## How it works
+
+For the architecture, data model, check design, and reproducibility guarantees, see **[DESIGN.md](DESIGN.md)**.
 
 ## Contributing
 
-Contributions are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the dev
-loop and **[SECURITY.md](SECURITY.md)** to report a vulnerability. By participating
-you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-Quick start: `pip install -e ".[dev]"`, then `ruff check . && mypy && pytest`.
-
-Fixtures loop: edit or add a sample under `tests/fixtures/inputs/`, run `pytest`; a changed report fails with a diff. When the change is intended, refresh the golden with `QUILLSCORE_UPDATE_FIXTURES=1 pytest`.
+Contributions welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the dev loop and **[SECURITY.md](SECURITY.md)** to report a vulnerability. By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

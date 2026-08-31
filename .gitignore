@@ -21,9 +21,7 @@ htmlcov/
 .beads/
 notes/
 
-# local-only working / process docs
-AGENTS.md
-DESIGN.md
+# local-only working / process docs (AGENTS.md + DESIGN.md are published — kept in repo root)
 PLAN.md
 .specify/
 docs/research/
