@@ -3,18 +3,28 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 from quillscore.models import Locator, ProseBlock
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
 
-def split_sentences(text: str) -> list[str]:
-    """Naive sentence split (good enough for locating findings; not linguistics)."""
-    text = text.strip()
-    if not text:
-        return []
-    return [s for s in _SENTENCE.split(text) if s.strip()]
+def split_sentences(block: ProseBlock) -> Iterator[tuple[str, str]]:
+    """Yield (prose to grade, sentence to quote), splitting only outside code."""
+    prose: list[str] = []
+    quote: list[str] = []
+    for text, code in block.inline_parts or [(block.text, "")]:
+        for i, part in enumerate(_SENTENCE.split(text)):
+            if i:
+                yield "".join(prose).strip(), "".join(quote).strip()
+                prose.clear()
+                quote.clear()
+            prose.append(part)
+            quote.append(part)
+        quote.append(code)
+    if sentence := "".join(prose).strip():
+        yield sentence, "".join(quote).strip()
 
 
 def _short(text: str, limit: int = 48) -> str:

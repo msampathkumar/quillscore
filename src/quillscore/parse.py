@@ -37,7 +37,7 @@ def parse(source: str, raw: str) -> Post:
                 open_stack.pop()
         elif tok.type == "inline":
             container = open_stack[-1] if open_stack else None
-            text, blk_links, blk_media = _render_inline(tok)
+            text, blk_links, blk_media, inline_parts = _render_inline(tok)
             links.extend(blk_links)
             media.extend(blk_media)
             line = _raw_line(container, tok, fm_lines)
@@ -63,6 +63,7 @@ def parse(source: str, raw: str) -> Post:
                         section=section,
                         paragraph=paragraph_no,
                         line=line,
+                        inline_parts=inline_parts,
                     )
                 )
 
@@ -86,12 +87,12 @@ def _raw_line(container: Token | None, inline: Token, fm_lines: int) -> int:
     return fm_lines + start + 1
 
 
-def _render_inline(inline_tok: Token) -> tuple[str, list[LinkRef], list[MediaRef]]:
-    """Return (prose_text, links, media) for an inline token.
-
-    Code spans and link/image URLs are dropped; visible link text is kept.
-    """
+def _render_inline(
+    inline_tok: Token,
+) -> tuple[str, list[LinkRef], list[MediaRef], list[tuple[str, str]]]:
+    """Keep code spans for quoting, separate from prose and visible link text."""
     parts: list[str] = []
+    inline_parts: list[tuple[str, str]] = []
     links: list[LinkRef] = []
     media: list[MediaRef] = []
     pending_link_href: str | None = None
@@ -106,7 +107,13 @@ def _render_inline(inline_tok: Token) -> tuple[str, list[LinkRef], list[MediaRef
         elif ctype in ("softbreak", "hardbreak"):
             parts.append(" ")
         elif ctype == "code_inline":
-            continue  # exclude code from prose
+            content = child.content
+            # CommonMark removes padding around a code span containing backticks.
+            if content.startswith("`") or content.endswith("`"):
+                content = f" {content} "
+            code = f"{child.markup}{content}{child.markup}"
+            inline_parts.append(("".join(parts), code))
+            parts.clear()
         elif ctype == "link_open":
             href = child.attrGet("href")
             pending_link_href = str(href) if href else ""
@@ -127,7 +134,12 @@ def _render_inline(inline_tok: Token) -> tuple[str, list[LinkRef], list[MediaRef
             )
         # strong/em/other markers: ignore; their text arrives as `text` children
 
-    return "".join(parts).strip(), links, media
+    tail = "".join(parts)
+    if not inline_parts:
+        return tail.strip(), links, media, []
+    inline_parts.append((tail, ""))
+    text = "".join(prose for prose, _ in inline_parts).strip()
+    return text, links, media, inline_parts
 
 
 def _split_frontmatter(raw: str) -> tuple[str, str, int]:

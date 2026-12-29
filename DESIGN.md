@@ -63,7 +63,7 @@ Python ≥3.11 (stdlib `tomllib`, `StrEnum`) · **hatchling** (src layout, data 
 ## 5. Checks
 
 **Implemented (deterministic, offline):**
-- `readability` — Flesch-Kincaid grade per sentence; ≥14 = very-hard (warning), ≥10 = hard (info); min 14 words; sentence quoted + suggestion. Requires the `readability` extra; without it, the check reports a visible skip (never a silent false-clean).
+- `readability` — Flesch-Kincaid grade per sentence; ≥14 = very-hard (warning), ≥10 = hard (info); min 14 words; sentence quoted + suggestion. Inline code is retained in quotes and excluded from sentence splitting, word counts and grading. Requires the `readability` extra; without it, the check reports a visible skip (never a silent false-clean).
 - `structure` — unclosed code fences (odd ``` count), heading-level jumps, missing image alt, relative/scheme-less links.
 - `slop_rules` — overused AI-associated vocabulary, weak/filler openers, "not X but Y", em-dash overuse (doc-level density), decorative-emoji clusters. Advisory + quoted; **never** a bare "AI-generated" verdict; sentence-rhythm deliberately excluded (ESL-bias risk).
 

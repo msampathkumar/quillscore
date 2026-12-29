@@ -32,6 +32,30 @@ def test_short_clear_sentences_ignored() -> None:
     assert findings == []
 
 
+def test_inline_code_is_quoted_but_not_graded() -> None:
+    sentence = (
+        "The parent application must never import a driver's external libraries "
+        "(like `redis` or `diskcache`) directly, because that couples the core to one "
+        "vendor and makes every future migration expensive, risky and slow for the whole team."
+    )
+    (finding,) = _run(f"# Drivers\n\n{sentence}")
+    (without_code,) = _run(sentence.replace("`redis`", "").replace("`diskcache`", ""))
+    assert finding.locator.excerpt == sentence
+    assert finding.message == without_code.message
+    assert finding.severity == without_code.severity
+
+
+def test_inline_code_punctuation_does_not_split_or_shift_sentences() -> None:
+    hard = (
+        "`` `Done! Retry?` `` subsequently necessitates a fundamentally sophisticated "
+        "architectural reconfiguration that inevitably complicates maintainability "
+        "considerations across heterogeneous distributed environments."
+    )
+    (finding,) = _run(f"- See `first`. {hard} Short and clear.")
+    assert finding.locator.sentence == 2
+    assert finding.locator.excerpt == hard
+
+
 def test_missing_textstat_emits_visible_skip_not_silent_pass(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
