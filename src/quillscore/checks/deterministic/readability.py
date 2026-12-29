@@ -44,7 +44,7 @@ class ReadabilityCheck:
         for block in post.blocks:
             if block.kind == "heading":
                 continue
-            for i, sentence in enumerate(split_sentences(block.text), start=1):
+            for i, (sentence, excerpt) in enumerate(split_sentences(block), start=1):
                 if len(sentence.split()) < self.min_words:
                     continue
                 grade = float(textstat.flesch_kincaid_grade(sentence))
@@ -60,7 +60,7 @@ class ReadabilityCheck:
                         kind=self.kind,
                         category=self.category,
                         severity=severity,
-                        locator=make_locator(block, post.source, sentence_no=i, excerpt=sentence),
+                        locator=make_locator(block, post.source, sentence_no=i, excerpt=excerpt),
                         message=f"Sentence is {label} (reading grade ~{grade:.0f}).",
                         suggestion="Shorten it or split into two; prefer plainer words.",
                     )

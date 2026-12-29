@@ -122,7 +122,7 @@ Working today — fully **offline**, with **zero telemetry**:
 |---|---|
 | **structure** | unclosed code fences, heading-level jumps, missing image alt text, relative/scheme-less links |
 | **slop** | overused AI-associated words, weak/filler openers, "not X but Y", heavy em-dash use, decorative-emoji clusters |
-| **readability** | hard / very-hard sentences, with the sentence quoted (needs the `readability` extra) |
+| **readability** | hard / very-hard sentences, with inline code preserved in quotes and excluded from grading (needs the `readability` extra) |
 
 **On the roadmap:** grammar/usage (proselint), optional style packs (Vale), and URL input. AI-powered passes will add residual AI-slop judgment, content architecture review, an *advisory* go/no-go, and a fact-check that cites a source or abstains. The AI model will be swappable via one config value. Credentials always come from your environment, never a config file.
 

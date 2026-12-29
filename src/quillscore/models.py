@@ -182,6 +182,8 @@ class ProseBlock(BaseModel):
     section: str | None = None
     paragraph: int = 0  # 1-based prose-paragraph index; 0 for headings
     line: int = 1  # 1-based start line in Post.raw
+    # (prose, following code span) pairs for quoting blocks that contain inline code.
+    inline_parts: list[tuple[str, str]] = Field(default_factory=list, exclude=True)
 
 
 class Post(BaseModel):
